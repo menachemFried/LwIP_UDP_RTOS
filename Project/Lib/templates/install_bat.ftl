@@ -508,6 +508,51 @@ if (Test-Path $prjRtgDir) {
     }
 }
 
+# ============================================================================
+# 7. LwIP + CMSIS-RTOS V2 & STM32F756 Linker Script Patch
+# ============================================================================
+$ethIfPath = Join-Path $projectDir 'LWIP\Target\ethernetif.c'
+if ((Test-Path $ethIfPath) -and ($rtosInterface -eq 'CMSIS_V2')) {
+    $ethContent = Get-Content -Path $ethIfPath -Raw
+    $origEth = $ethContent
+    $ethContent = $ethContent.Replace('#define TIME_WAITING_FOR_INPUT ( portMAX_DELAY )', '#define TIME_WAITING_FOR_INPUT ( osWaitForever )')
+    $ethContent = $ethContent.Replace('osSemaphoreId RxPktSemaphore', 'osSemaphoreId_t RxPktSemaphore')
+    $ethContent = $ethContent.Replace('osSemaphoreId TxPktSemaphore', 'osSemaphoreId_t TxPktSemaphore')
+    if ($ethContent -ne $origEth) {
+        Set-Content -Path $ethIfPath -Value $ethContent -NoNewline
+        Write-Host "  [LWIP] Patched LWIP\Target\ethernetif.c for CMSIS-RTOS V2" -ForegroundColor Green
+        $totalChanges++
+    }
+}
+
+$sysArchPath = Join-Path $projectDir 'Middlewares\Third_Party\LwIP\system\OS\sys_arch.c'
+if ((Test-Path $sysArchPath) -and ($rtosInterface -eq 'CMSIS_V2')) {
+    $saContent = Get-Content -Path $sysArchPath -Raw
+    $origSa = $saContent
+    $saContent = $saContent -replace '(?m)^\s*portNOP\(\);\r?\n', ''
+    if ($saContent -ne $origSa) {
+        Set-Content -Path $sysArchPath -Value $saContent -NoNewline
+        Write-Host "  [LWIP] Removed portNOP() from sys_arch.c for CMSIS-RTOS V2" -ForegroundColor Green
+        $totalChanges++
+    }
+}
+
+$ldFile = Get-ChildItem -Path $projectDir -Filter '*_FLASH.ld' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($ldFile -and (Test-Path $ethIfPath)) {
+    $ldContent = Get-Content -Path $ldFile.FullName -Raw
+    $origLd = $ldContent
+    if ($ldContent -notmatch '\.RxDescripSection') {
+        $ldContent = $ldContent -replace '_estack\s*=\s*ORIGIN\(RAM\)\s*\+\s*LENGTH\(RAM\);', '_estack = 0x20050000; /* end of 320K SRAM (above ETH descriptors in SRAM2) */'
+        $ldContent = $ldContent -replace '(?<=ORIGIN\s*=\s*0x20000000,\s*LENGTH\s*=\s*)320K', "288K`r`n  Memory_B1 (xrw) : ORIGIN = 0x2004C000,   LENGTH = 0xA0`r`n  Memory_B2 (xrw) : ORIGIN = 0x2004C0A0,   LENGTH = 0xA0"
+        $ldContent = $ldContent -replace '(\.ARM\.attributes\s+0\s*:\s*\{\s*\*\(\.ARM\.attributes\)\s*\})', "`$1`r`n  .RxDescripSection (NOLOAD) : { *(.RxDescripSection) } >Memory_B1`r`n  .TxDescripSection (NOLOAD) : { *(.TxDescripSection) } >Memory_B2"
+    }
+    if ($ldContent -ne $origLd) {
+        Set-Content -Path $ldFile.FullName -Value $ldContent -NoNewline
+        Write-Host "  [LINKER] Added .RxDescripSection / .TxDescripSection to $($ldFile.Name)" -ForegroundColor Green
+        $totalChanges++
+    }
+}
+
 if ($totalChanges -eq 0) {
     Write-Host "All folders and configs are already identical. No files copied." -ForegroundColor Cyan
 } else {

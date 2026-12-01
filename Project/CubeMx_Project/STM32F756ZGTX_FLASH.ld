@@ -36,7 +36,7 @@
 ENTRY(Reset_Handler)
 
 /* Highest address of the user mode stack */
-_estack = ORIGIN(RAM) + LENGTH(RAM); /* end of "RAM" Ram type memory */
+_estack = 0x20050000; /* end of 320K SRAM (above ETH descriptors in SRAM2) */
 
 _Min_Heap_Size = 0x200; /* required amount of heap */
 _Min_Stack_Size = 0x400; /* required amount of stack */
@@ -44,8 +44,10 @@ _Min_Stack_Size = 0x400; /* required amount of stack */
 /* Memories definition */
 MEMORY
 {
-  RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 320K
-  FLASH    (rx)    : ORIGIN = 0x8000000,   LENGTH = 1024K
+  RAM       (xrw) : ORIGIN = 0x20000000,   LENGTH = 288K
+  Memory_B1 (xrw) : ORIGIN = 0x2004C000,   LENGTH = 0xA0
+  Memory_B2 (xrw) : ORIGIN = 0x2004C0A0,   LENGTH = 0xA0
+  FLASH     (rx)  : ORIGIN = 0x8000000,    LENGTH = 1024K
 }
 
 /* Sections */
@@ -185,4 +187,6 @@ SECTIONS
   }
 
   .ARM.attributes 0 : { *(.ARM.attributes) }
+  .RxDescripSection (NOLOAD) : { *(.RxDescripSection) } >Memory_B1
+  .TxDescripSection (NOLOAD) : { *(.TxDescripSection) } >Memory_B2
 }

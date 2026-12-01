@@ -9,7 +9,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "cmsis_os2.h"
+#include "lwip.h"
 #include "rtg_main.h"
+#include "udpecho.h"
 
 #if (USE_SEGGER_SW == 1)
 volatile uint8_t sysview_init = 0;
@@ -29,10 +31,19 @@ void rtg_main(void)
 }
 
 // Default task created by CubeMX (configured as 'As weak' in CubeMX):
-// Immediately terminates itself on startup so only Task1 and Task2 run.
+// Initializes LwIP stack and starts the UDP Echo server thread, then exits.
 void StartDefaultTask(void *argument)
 {
 	(void)argument;
+	char ip_str[16];
+
+	MX_LWIP_Init();
+
+	ip4addr_ntoa_r(netif_ip4_addr(&gnetif), ip_str, sizeof(ip_str));
+	RTG_PRINTF("LwIP initialized. Static IP: %s\r\n", ip_str);
+
+	udpecho_init();
+
 	osThreadExit();
 }
 
@@ -49,8 +60,10 @@ void StartTask1(void *argument)
 	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
 
 #if (USE_SEGGER_SW == 1)
-	// Wait until the SystemView host application starts Record mode so no messages are lost.
-	while (SEGGER_SYSVIEW_IsStarted() == 0);
+	// Wait until the SystemView host application starts Record mode without starving lower-priority tasks (LwIP).
+	while (SEGGER_SYSVIEW_IsStarted() == 0) {
+		osDelay(10);
+	}
 #endif
 
 	RTG_PRINTF("Task1: loop starting...\r\n");

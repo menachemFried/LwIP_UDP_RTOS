@@ -94,7 +94,7 @@ Project.SetOSPlugin("FreeRTOSPlugin_CM7");
   // * Replace <specify full-path for the .elf file to be debugged> with the full-path.
   // * Example: File.Open ("C:\projects\packtBookRTOS2E\Chapter_03\Debug\Chapter_03.elf"); 
   ////////////////////////////////////////////////////////////////////
-  File.Open ("C:\Projects\FreeRTOS_Nucleo_F756_Template\Project\CubeMx_Project\Debug\CubeMx_Project.elf");
+  File.Open ("C:\Projects\LwIP_UDP_RTOS\Project\CubeMx_Project\Debug\CubeMx_Project.elf");
 }
 
 /*********************************************************************
