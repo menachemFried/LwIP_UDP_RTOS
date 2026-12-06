@@ -54,7 +54,6 @@ void StartDefaultTask(void *argument)
 void StartTask1(void *argument)
 {
 	(void)argument;
-	uint32_t iterationCount = 0;
 
 	// Turn on the blue LED, to indicate the FreeRTOS scheduler has started.
 	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
@@ -66,15 +65,9 @@ void StartTask1(void *argument)
 	}
 #endif
 
-	RTG_PRINTF("Task1: loop starting...\r\n");
-
 	for (;;) {
 		// Toggle the green LED
 		HAL_GPIO_TogglePin(LD1_GPIO_Port, LD1_Pin);
-
-		iterationCount++;
-
-		RTG_PRINTF("Task1: LED toggled. Iteration: %u\r\n", (unsigned int)iterationCount);
 
 		// Delay 500ms (CMSIS-RTOS2)
 		osDelay(500);
@@ -87,15 +80,10 @@ void StartTask1(void *argument)
 void StartTask2(void *argument)
 {
 	(void)argument;
-	uint32_t iterationCount = 0;
 
 	for (;;) {
 		// Toggle the red LED
 		HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-
-		iterationCount++;
-
-		RTG_PRINTF("Task2: LED toggled. Iteration: %u\r\n", (unsigned int)iterationCount);
 
 		// Delay 500ms (CMSIS-RTOS2)
 		osDelay(500);
