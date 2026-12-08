@@ -55,19 +55,53 @@ const osThreadAttr_t defaultTask_attributes = {
   .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for Task1 */
-osThreadId_t Task1Handle;
-const osThreadAttr_t Task1_attributes = {
-  .name = "Task1",
-  .stack_size = 512 * 4,
-  .priority = (osPriority_t) osPriorityAboveNormal,
+/* Definitions for DispatcherTask */
+osThreadId_t DispatcherTaskHandle;
+const osThreadAttr_t DispatcherTask_attributes = {
+  .name = "DispatcherTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityHigh2,
 };
-/* Definitions for Task2 */
-osThreadId_t Task2Handle;
-const osThreadAttr_t Task2_attributes = {
-  .name = "Task2",
+/* Definitions for FinishTask */
+osThreadId_t FinishTaskHandle;
+const osThreadAttr_t FinishTask_attributes = {
+  .name = "FinishTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal3,
+};
+/* Definitions for UartTxTask */
+osThreadId_t UartTxTaskHandle;
+const osThreadAttr_t UartTxTask_attributes = {
+  .name = "UartTxTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for UartCliTask */
+osThreadId_t UartCliTaskHandle;
+const osThreadAttr_t UartCliTask_attributes = {
+  .name = "UartCliTask",
   .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for dispatcherInQueue */
+osMessageQueueId_t dispatcherInQueueHandle;
+const osMessageQueueAttr_t dispatcherInQueue_attributes = {
+  .name = "dispatcherInQueue"
+};
+/* Definitions for finishQueue */
+osMessageQueueId_t finishQueueHandle;
+const osMessageQueueAttr_t finishQueue_attributes = {
+  .name = "finishQueue"
+};
+/* Definitions for uartTxDoneSem */
+osSemaphoreId_t uartTxDoneSemHandle;
+const osSemaphoreAttr_t uartTxDoneSem_attributes = {
+  .name = "uartTxDoneSem"
+};
+/* Definitions for uartRxIdleSem */
+osSemaphoreId_t uartRxIdleSemHandle;
+const osSemaphoreAttr_t uartRxIdleSem_attributes = {
+  .name = "uartRxIdleSem"
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -76,8 +110,10 @@ const osThreadAttr_t Task2_attributes = {
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
-extern void StartTask1(void *argument);
-extern void StartTask2(void *argument);
+void StartDispatcherTask(void *argument);
+void StartFinishTask(void *argument);
+void StartUartTxTask(void *argument);
+void StartUartCliTask(void *argument);
 
 extern void MX_LWIP_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -126,6 +162,13 @@ void MX_FREERTOS_Init(void) {
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
 
+  /* Create the semaphores(s) */
+  /* creation of uartTxDoneSem */
+  uartTxDoneSemHandle = osSemaphoreNew(1, 0, &uartTxDoneSem_attributes);
+
+  /* creation of uartRxIdleSem */
+  uartRxIdleSemHandle = osSemaphoreNew(1, 0, &uartRxIdleSem_attributes);
+
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
   /* USER CODE END RTOS_SEMAPHORES */
@@ -133,6 +176,13 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_TIMERS */
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
+
+  /* Create the queue(s) */
+  /* creation of dispatcherInQueue */
+  dispatcherInQueueHandle = osMessageQueueNew (256, sizeof(uint32_t), &dispatcherInQueue_attributes);
+
+  /* creation of finishQueue */
+  finishQueueHandle = osMessageQueueNew (64, sizeof(uint32_t), &finishQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -142,11 +192,17 @@ void MX_FREERTOS_Init(void) {
   /* creation of defaultTask */
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
-  /* creation of Task1 */
-  Task1Handle = osThreadNew(StartTask1, NULL, &Task1_attributes);
+  /* creation of DispatcherTask */
+  DispatcherTaskHandle = osThreadNew(StartDispatcherTask, NULL, &DispatcherTask_attributes);
 
-  /* creation of Task2 */
-  Task2Handle = osThreadNew(StartTask2, NULL, &Task2_attributes);
+  /* creation of FinishTask */
+  FinishTaskHandle = osThreadNew(StartFinishTask, NULL, &FinishTask_attributes);
+
+  /* creation of UartTxTask */
+  UartTxTaskHandle = osThreadNew(StartUartTxTask, NULL, &UartTxTask_attributes);
+
+  /* creation of UartCliTask */
+  UartCliTaskHandle = osThreadNew(StartUartCliTask, NULL, &UartCliTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -176,6 +232,78 @@ __weak void StartDefaultTask(void *argument)
     osDelay(1);
   }
   /* USER CODE END StartDefaultTask */
+}
+
+/* USER CODE BEGIN Header_StartDispatcherTask */
+/**
+* @brief Function implementing the DispatcherTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartDispatcherTask */
+__weak void StartDispatcherTask(void *argument)
+{
+  /* USER CODE BEGIN StartDispatcherTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartDispatcherTask */
+}
+
+/* USER CODE BEGIN Header_StartFinishTask */
+/**
+* @brief Function implementing the FinishTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartFinishTask */
+__weak void StartFinishTask(void *argument)
+{
+  /* USER CODE BEGIN StartFinishTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartFinishTask */
+}
+
+/* USER CODE BEGIN Header_StartUartTxTask */
+/**
+* @brief Function implementing the UartTxTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartUartTxTask */
+__weak void StartUartTxTask(void *argument)
+{
+  /* USER CODE BEGIN StartUartTxTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartUartTxTask */
+}
+
+/* USER CODE BEGIN Header_StartUartCliTask */
+/**
+* @brief Function implementing the UartCliTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartUartCliTask */
+__weak void StartUartCliTask(void *argument)
+{
+  /* USER CODE BEGIN StartUartCliTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartUartCliTask */
 }
 
 /* Private application code --------------------------------------------------*/

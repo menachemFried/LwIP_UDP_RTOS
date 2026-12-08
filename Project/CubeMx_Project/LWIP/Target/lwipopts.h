@@ -123,7 +123,13 @@
 #define CHECKSUM_CHECK_ICMP6 0
 /*-----------------------------------------------------------------------------*/
 /* USER CODE BEGIN 1 */
-
+/* Increase netbuf/tcpip message pools and mailboxes so fast 1ms UDP bursts never drop inside LwIP */
+#define MEMP_NUM_NETBUF             24
+#define MEMP_NUM_TCPIP_MSG_INPKT    24
+#undef  TCPIP_MBOX_SIZE
+#define TCPIP_MBOX_SIZE             24
+#undef  DEFAULT_UDP_RECVMBOX_SIZE
+#define DEFAULT_UDP_RECVMBOX_SIZE   24
 /* USER CODE END 1 */
 
 #ifdef __cplusplus

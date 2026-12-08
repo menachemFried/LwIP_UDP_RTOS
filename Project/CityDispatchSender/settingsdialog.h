@@ -15,21 +15,25 @@ class SettingsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit SettingsDialog(QWidget *parent = nullptr);
+    explicit SettingsDialog(const QString &defaultLogDir, QWidget *parent = nullptr);
     ~SettingsDialog() override;
 
     void setSettings(int maxRows, const QString &logDir);
     int maxRows() const;
     QString logDirectory() const;
+    bool resetAllRequested() const;
 
 public slots:
     void accept() override;
 
 private slots:
     void chooseLogDirectory();
+    void onRestoreDefaultsClicked();
 
 private:
     Ui::SettingsDialog *ui;
+    QString m_defaultLogDir;
+    bool m_resetAllRequested = false;
 };
 
 #endif // SETTINGSDIALOG_H

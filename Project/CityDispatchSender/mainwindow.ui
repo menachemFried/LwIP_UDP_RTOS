@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>820</width>
-    <height>600</height>
+    <width>840</width>
+    <height>630</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -176,91 +176,132 @@
     <item>
      <widget class="QGroupBox" name="runGroup">
       <property name="title">
-       <string>2. Run Control</string>
+       <string>2. Run Control &amp; Packet Source</string>
       </property>
-      <layout class="QHBoxLayout" name="runLayout">
+      <layout class="QVBoxLayout" name="runVerticalLayout">
+       <property name="spacing">
+        <number>8</number>
+       </property>
        <item>
-        <widget class="QPushButton" name="startButton">
-         <property name="minimumSize">
-          <size>
-           <width>140</width>
-           <height>36</height>
-          </size>
-         </property>
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Start</string>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="runTopRowLayout">
+         <item>
+          <widget class="QPushButton" name="startButton">
+           <property name="minimumSize">
+            <size>
+             <width>140</width>
+             <height>36</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>Start</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="clearLogButton">
+           <property name="minimumSize">
+            <size>
+             <width>90</width>
+             <height>36</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Clear</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="spacerBeforeCheck">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeType">
+            <enum>QSizePolicy::Policy::Fixed</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>14</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="enableFileLogCheckBox">
+           <property name="text">
+            <string>Backup</string>
+           </property>
+           <property name="checked">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="runSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="settingsButton">
+           <property name="minimumSize">
+            <size>
+             <width>115</width>
+             <height>36</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Settings...</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
-        <widget class="QPushButton" name="clearLogButton">
-         <property name="minimumSize">
-          <size>
-           <width>90</width>
-           <height>36</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Clear</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="spacerBeforeCheck">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-         <property name="sizeType">
-          <enum>QSizePolicy::Policy::Fixed</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>14</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="enableFileLogCheckBox">
-         <property name="text">
-          <string>Backup sent messages to file</string>
-         </property>
-         <property name="checked">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="runSpacer">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-       <item>
-        <widget class="QPushButton" name="settingsButton">
-         <property name="minimumSize">
-          <size>
-           <width>115</width>
-           <height>36</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Settings...</string>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="replayRowLayout">
+         <item>
+          <widget class="QCheckBox" name="useReplayFolderCheckBox">
+           <property name="text">
+            <string>Send packets from folder:</string>
+           </property>
+           <property name="checked">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="replayFolderEdit">
+           <property name="placeholderText">
+            <string>Select a folder</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="browseReplayFolderButton">
+           <property name="minimumSize">
+            <size>
+             <width>95</width>
+             <height>28</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Browse...</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
       </layout>
      </widget>
@@ -282,7 +323,7 @@
         <widget class="QLabel" name="statusLabel">
          <property name="minimumSize">
           <size>
-           <width>180</width>
+           <width>220</width>
            <height>0</height>
           </size>
          </property>

@@ -37,8 +37,8 @@
 /* USER CODE END 0 */
 
 /* Private define ------------------------------------------------------------*/
-/* The time to block waiting for input. */
-#define TIME_WAITING_FOR_INPUT ( osWaitForever )
+/* The time to block waiting for input (100 ms periodic check prevents permanent stall). */
+#define TIME_WAITING_FOR_INPUT ( 100U )
 /* Time to block waiting for transmissions to finish */
 #define ETHIF_TX_TIMEOUT (2000U)
 /* USER CODE BEGIN OS_THREAD_STACK_SIZE_WITH_RTOS */
@@ -94,23 +94,23 @@ typedef struct
 } RxBuff_t;
 
 /* Memory Pool Declaration */
-#define ETH_RX_BUFFER_CNT             12U
+#define ETH_RX_BUFFER_CNT             20U
 LWIP_MEMPOOL_DECLARE(RX_POOL, ETH_RX_BUFFER_CNT, sizeof(RxBuff_t), "Zero-copy RX PBUF pool");
 
 /* Variable Definitions */
-static uint8_t RxAllocStatus;
+static volatile uint8_t RxAllocStatus;
 
 #if defined ( __ICCARM__ ) /*!< IAR Compiler */
 
 #pragma location=0x2004c000
 ETH_DMADescTypeDef  DMARxDscrTab[ETH_RX_DESC_CNT]; /* Ethernet Rx DMA Descriptors */
-#pragma location=0x2004c0a0
+#pragma location=0x2004c1e0
 ETH_DMADescTypeDef  DMATxDscrTab[ETH_TX_DESC_CNT]; /* Ethernet Tx DMA Descriptors */
 
 #elif defined ( __CC_ARM )  /* MDK ARM Compiler */
 
 __attribute__((at(0x2004c000))) ETH_DMADescTypeDef  DMARxDscrTab[ETH_RX_DESC_CNT]; /* Ethernet Rx DMA Descriptors */
-__attribute__((at(0x2004c0a0))) ETH_DMADescTypeDef  DMATxDscrTab[ETH_TX_DESC_CNT]; /* Ethernet Tx DMA Descriptors */
+__attribute__((at(0x2004c1e0))) ETH_DMADescTypeDef  DMATxDscrTab[ETH_TX_DESC_CNT]; /* Ethernet Tx DMA Descriptors */
 
 #elif defined ( __GNUC__ ) /* GNU Compiler */
 
@@ -183,7 +183,28 @@ void HAL_ETH_ErrorCallback(ETH_HandleTypeDef *handlerEth)
 }
 
 /* USER CODE BEGIN 4 */
+/**
+  * @brief  CubeMX-safe atomic custom Rx pbuf free callback (preserved inside USER CODE).
+  */
+static void pbuf_free_custom_safe(struct pbuf *p)
+{
+  struct pbuf_custom *custom_pbuf = (struct pbuf_custom *)p;
+  SYS_ARCH_DECL_PROTECT(old_level);
 
+  LWIP_MEMPOOL_FREE(RX_POOL, custom_pbuf);
+
+  SYS_ARCH_PROTECT(old_level);
+  if (RxAllocStatus == RX_ALLOC_ERROR)
+  {
+    RxAllocStatus = RX_ALLOC_OK;
+    SYS_ARCH_UNPROTECT(old_level);
+    osSemaphoreRelease(RxPktSemaphore);
+  }
+  else
+  {
+    SYS_ARCH_UNPROTECT(old_level);
+  }
+}
 /* USER CODE END 4 */
 
 /*******************************************************************************
@@ -484,6 +505,21 @@ void ethernetif_input(void* argument)
         }
       } while(p!=NULL);
     }
+    else
+    {
+      /* Periodic self-healing check in case a wakeup was missed after pool recovery */
+      do
+      {
+        p = low_level_input( netif );
+        if (p != NULL)
+        {
+          if (netif->input( p, netif) != ERR_OK )
+          {
+            pbuf_free(p);
+          }
+        }
+      } while(p!=NULL);
+    }
   }
 }
 
@@ -573,17 +609,7 @@ err_t ethernetif_init(struct netif *netif)
   */
 void pbuf_free_custom(struct pbuf *p)
 {
-  struct pbuf_custom* custom_pbuf = (struct pbuf_custom*)p;
-  LWIP_MEMPOOL_FREE(RX_POOL, custom_pbuf);
-
-  /* If the Rx Buffer Pool was exhausted, signal the ethernetif_input task to
-   * call HAL_ETH_GetRxDataBuffer to rebuild the Rx descriptors. */
-
-  if (RxAllocStatus == RX_ALLOC_ERROR)
-  {
-    RxAllocStatus = RX_ALLOC_OK;
-    osSemaphoreRelease(RxPktSemaphore);
-  }
+  pbuf_free_custom_safe(p);
 }
 
 /* USER CODE BEGIN 6 */
@@ -863,7 +889,7 @@ void HAL_ETH_RxAllocateCallback(uint8_t **buff)
   {
     /* Get the buff from the struct pbuf address. */
     *buff = (uint8_t *)p + offsetof(RxBuff_t, buff);
-    p->custom_free_function = pbuf_free_custom;
+    p->custom_free_function = pbuf_free_custom_safe;
     /* Initialize the struct pbuf.
     * This must be performed whenever a buffer's allocated because it may be
     * changed by lwIP or the app, e.g., pbuf_free decrements ref. */
@@ -871,7 +897,10 @@ void HAL_ETH_RxAllocateCallback(uint8_t **buff)
   }
   else
   {
+    SYS_ARCH_DECL_PROTECT(old_level);
+    SYS_ARCH_PROTECT(old_level);
     RxAllocStatus = RX_ALLOC_ERROR;
+    SYS_ARCH_UNPROTECT(old_level);
     *buff = NULL;
   }
 /* USER CODE END HAL ETH RxAllocateCallback */
